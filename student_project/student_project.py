@@ -95,7 +95,37 @@ def preprocess_data(df):
 
     NOTE: Tests assert target is exactly (G3 < 10) and will fail if you change it.
     """
-    raise NotImplementedError("preprocess_data(df) not implemented. See docstring for expected contract.")
+    #create dataframe copy to avoid modifying original
+    df = df.copy()
+
+    #create target column
+    target_column = (df['G3'] < 10).astype(int)
+
+    #drop grade columns
+    df_no_grades = df.drop(columns=['G1', 'G2', 'G3'])
+
+    #encode categorical variables /impute missing values
+    num_cols = df_no_grades.select_dtypes(include="number").columns
+    txt_cols = df_no_grades.select_dtypes(exclude="number").columns
+    df_no_grades[num_cols] = df_no_grades[num_cols].fillna(df_no_grades[num_cols].median())
+    for col in txt_cols:
+        df_no_grades[col] = df_no_grades[col].fillna(df_no_grades[col].mode().iloc[0])
+
+    # one-hot encode categorical columns 
+    df_no_grades = pd.get_dummies(df_no_grades, columns=txt_cols, drop_first=True)
+    
+    #scale numeric columns to [0,1]
+    for col in num_cols:
+        min_val = df_no_grades[col].min()
+        max_val = df_no_grades[col].max()
+        if max_val > min_val:  # avoid division by zero
+            df_no_grades[col] = (df_no_grades[col] - min_val) / (max_val - min_val)
+        else:
+            df_no_grades[col] = 0.0  # or some constant value if all values are the same
+   
+    #return df
+    df_no_grades['at_risk'] = target_column
+    return df_no_grades
 
 
 # -------------------------
