@@ -65,8 +65,10 @@ def summary_stats():
 
     TODO: implement using load_data().
     """
-        
-    raise NotImplementedError("summary_stats() not implemented. Compute mean_G3 and median_absences.")
+    df = load_data()
+    mean_G3 = df['G3'].mean()
+    median_absences = df['absences'].median()
+    return {"mean_G3": mean_G3, "median_absences": median_absences}
 
 
 def compute_correlations():

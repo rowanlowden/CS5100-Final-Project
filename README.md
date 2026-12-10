@@ -22,3 +22,7 @@ pip install -r requirements.txt
 ```bash
 pytest tests/test_phase1_public.py
 ```
+#### rowan test for now
+```bash
+python3 -m pytest tests/test_phase_1.py
+```
