@@ -37,13 +37,23 @@ def load_data(path=None):
     Currently this function is left as a TODO for you to implement.
     """
     # Helpful explicit error rather than returning None
-    # Students should implement the loading logic described above.
-    raise NotImplementedError(
-        "load_data() is not implemented. Please load 'student-mat-mini.csv' (repo root) "
-        "or 'datasets/student-mat-mini.csv' and return a pandas DataFrame. "
-        "See scripts/generate_mini_dataset.py for generating the mini CSV."
-    )
-
+    # Students should implement the loading logic described above. 
+    if path is None:
+        files = [
+            Path("student-mat-mini.csv"),
+            Path("datasets/student-mat-mini.csv"),
+            Path("datasets/student-mat.csv"),
+            Path("student-mat.csv"),
+            ]
+        for file in files:
+            if file.exists():
+                path = file
+                break
+        else:
+            raise NotImplementedError(
+                "load_data() not implemented. No default dataset found. Please provide a path or implement the loading logic."
+            )
+    return pd.read_csv(path, sep=None, engine="python")
 
 # -------------------------
 # Section B: Exploratory / Preprocessing helpers
@@ -55,6 +65,7 @@ def summary_stats():
 
     TODO: implement using load_data().
     """
+        
     raise NotImplementedError("summary_stats() not implemented. Compute mean_G3 and median_absences.")
 
 
