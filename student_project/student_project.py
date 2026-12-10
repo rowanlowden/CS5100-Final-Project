@@ -77,8 +77,9 @@ def compute_correlations():
 
     TODO: implement using load_data().
     """
-    raise NotImplementedError("compute_correlations() not implemented. Return df.corr(numeric_only=True).")
-
+    df = load_data()
+    # df.corr() computes pairwise correlation of columns, excluding NA/null values.
+    return df.corr(numeric_only=True)
 
 def preprocess_data(df):
     """
