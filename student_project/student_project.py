@@ -37,13 +37,23 @@ def load_data(path=None):
     Currently this function is left as a TODO for you to implement.
     """
     # Helpful explicit error rather than returning None
-    # Students should implement the loading logic described above.
-    raise NotImplementedError(
-        "load_data() is not implemented. Please load 'student-mat-mini.csv' (repo root) "
-        "or 'datasets/student-mat-mini.csv' and return a pandas DataFrame. "
-        "See scripts/generate_mini_dataset.py for generating the mini CSV."
-    )
-
+    # Students should implement the loading logic described above. 
+    if path is None:
+        files = [
+            Path("student-mat-mini.csv"),
+            Path("datasets/student-mat-mini.csv"),
+            Path("datasets/student-mat.csv"),
+            Path("student-mat.csv"),
+            ]
+        for file in files:
+            if file.exists():
+                path = file
+                break
+        else:
+            raise NotImplementedError(
+                "load_data() not implemented. No default dataset found. Please provide a path or implement the loading logic."
+            )
+    return pd.read_csv(path, sep=None, engine="python")
 
 # -------------------------
 # Section B: Exploratory / Preprocessing helpers
@@ -55,7 +65,10 @@ def summary_stats():
 
     TODO: implement using load_data().
     """
-    raise NotImplementedError("summary_stats() not implemented. Compute mean_G3 and median_absences.")
+    df = load_data()
+    mean_G3 = df['G3'].mean()
+    median_absences = df['absences'].median()
+    return {"mean_G3": mean_G3, "median_absences": median_absences}
 
 
 def compute_correlations():
@@ -64,8 +77,9 @@ def compute_correlations():
 
     TODO: implement using load_data().
     """
-    raise NotImplementedError("compute_correlations() not implemented. Return df.corr(numeric_only=True).")
-
+    df = load_data()
+    # df.corr() computes pairwise correlation of columns, excluding NA/null values.
+    return df.corr(numeric_only=True)
 
 def preprocess_data(df):
     """
@@ -81,7 +95,37 @@ def preprocess_data(df):
 
     NOTE: Tests assert target is exactly (G3 < 10) and will fail if you change it.
     """
-    raise NotImplementedError("preprocess_data(df) not implemented. See docstring for expected contract.")
+    #create dataframe copy to avoid modifying original
+    df = df.copy()
+
+    #create target column
+    target_column = (df['G3'] < 10).astype(int)
+
+    #drop grade columns
+    df_no_grades = df.drop(columns=['G1', 'G2', 'G3'])
+
+    #encode categorical variables /impute missing values
+    num_cols = df_no_grades.select_dtypes(include="number").columns
+    txt_cols = df_no_grades.select_dtypes(exclude="number").columns
+    df_no_grades[num_cols] = df_no_grades[num_cols].fillna(df_no_grades[num_cols].median())
+    for col in txt_cols:
+        df_no_grades[col] = df_no_grades[col].fillna(df_no_grades[col].mode().iloc[0])
+
+    # one-hot encode categorical columns 
+    df_no_grades = pd.get_dummies(df_no_grades, columns=txt_cols, drop_first=True)
+    
+    #scale numeric columns to [0,1]
+    for col in num_cols:
+        min_val = df_no_grades[col].min()
+        max_val = df_no_grades[col].max()
+        if max_val > min_val:  # avoid division by zero
+            df_no_grades[col] = (df_no_grades[col] - min_val) / (max_val - min_val)
+        else:
+            df_no_grades[col] = 0.0  # or some constant value if all values are the same
+   
+    #return df
+    df_no_grades['at_risk'] = target_column
+    return df_no_grades
 
 
 # -------------------------
