@@ -179,14 +179,60 @@ class DecisionTree:
         self.max_depth = max_depth
         self.tree = None
 
+    def _gini(self,y):
+        if len(y)==0:
+            return 0.0
+        p=np.bincount(y,minlength=2) /len(y) #if group doesnt have 1s, we guarantee 2 spots
+        return 1.0 - np.sum(p**2)
+
+    def _best_split(self,X,y):
+        best_feature, best_threshold=None, None
+        best_gini =self._gini(y)
+        
+        n=len(y)
+
+        for f in range(X.shape[1]):
+            for t in np.unique(X[:,f]): #try every distinct value in the column (above)
+                left = X[:,f] <= t
+                right=~left
+                if left.sum()==0 or right.sum()==0:
+                    continue
+                g =left.sum()==0 or right.sum()==0: #weighted child gini?
+                    continue
+                g= (left.sum() /n)* self._gini(y[left]) + (right.sum()/n) * self._gini(y[right])
+                if g <best_gini:
+                    best_gini,best_feature,best_threshold=g,f,t
+            return best_feature,best_threshold
+    
+    def _build(self,X,y,depth):
+        majority=int(np.bincount(y,minlength=2).argmax()) #most common answer if node becomes leaf
+        if (len(np.unique(y))==1 #1 same answer nothing to split
+                or len(y)<2 #2 cannot split one studnet
+                or (self.max_depth is not None and depth >= self.max_depth)): #3. limit reached
+            return {"leaf": True, "value: majority}"}
+
+        f, t=self._best_split(X,y)
+        if f is None:
+            return {"leaf": True, "value: majority}"}
+        left=X[:,f]<=t
+        return {"leaf": False, "feature": f, "threshold":t,
+                "left":self._build(X[left], y[left], depth+1),
+                "right": self._build(X[~left],y[~left],depth +1)}
+
+
     def fit(self, X, y):
         """Student: implement recursive split building and store in self.tree"""
         raise NotImplementedError("DecisionTree.fit not implemented (student task)")
+        #build from root?
+
+    #def _predict_row(self,row):
+        #dana fill in later.. start at root for this fx
+
 
     def predict(self, X):
         """Student: implement prediction traversal using self.tree"""
         raise NotImplementedError("DecisionTree.predict not implemented (student task)")
-
+        #
 
 class RandomForest:
     def __init__(self, n_estimators=10, max_depth=None, sample_size=None, random_state=42):
