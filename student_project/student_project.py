@@ -140,7 +140,6 @@ def train_gb_pipeline(X_train=None, y_train=None):
     - Tests expect a named step "preprocessor" to exist (if you return a Pipeline)
 
     TODO: implement. The starter returns an unfitted pipeline / raises if sklearn is missing.
-    """
     try:
         from sklearn.pipeline import Pipeline
         from sklearn.ensemble import GradientBoostingClassifier
@@ -153,8 +152,20 @@ def train_gb_pipeline(X_train=None, y_train=None):
     # and call model.fit(X_train, y_train) before returning.
     raise NotImplementedError(
         "train_gb_pipeline() not implemented. Build a pipeline with a 'preprocessor' step and fit it."
-    )
+    )"""
+    from sklearn.pipeline import Pipeline
+    from sklearn.ensemble import GradientBoostingClassifier
+    from sklearn.preprocessing import MinMaxScaler, OneHotEncoder
+    from sklearn.compose import ColumnTransformer, make_column_selector
+    
+    preprocessor=ColumnTransformer([("num",MinMaxScaler(), make_column_selector(dtype_include="number"),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), make_column_selector(dtype_exclude="number")))])
+    
+    model=Pipeline([("preprocessor", MinMaxScaler()), ("classifier", GradientBoostingClassifier(random_state=42))])
+    model.fit(X_train,y_train)
 
+    return model
+    
 
 # -------------------------
 # Section C: Random Forest (From Scratch) skeleton
