@@ -224,15 +224,29 @@ class DecisionTree:
         """Student: implement recursive split building and store in self.tree"""
         raise NotImplementedError("DecisionTree.fit not implemented (student task)")
         #build from root?
+        X=np.asarray(X, dtype=float) #plain num array
+        y=np.asarray(y, dtype=int)
+        self.tree= self.build(X, y,depth=0)
+        return self
 
-    #def _predict_row(self,row):
+    def _predict_row(self,row):
         #dana fill in later.. start at root for this fx
+        node=self.tree
+        while not node["leaf"]:
+            if row[node["feature"]] <= node["threshold"]:
+                node=node["left"]
+            else:
+                node = npde["left"]
+
+        return node["value"]
 
 
     def predict(self, X):
         """Student: implement prediction traversal using self.tree"""
         raise NotImplementedError("DecisionTree.predict not implemented (student task)")
-        #
+        #return label at every leaf
+        X=np.asarray(X,dtype=float)
+        return np.array([self._predict_row(row) for row in X])
 
 class RandomForest:
     def __init__(self, n_estimators=10, max_depth=None, sample_size=None, random_state=42):
