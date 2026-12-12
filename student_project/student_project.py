@@ -197,9 +197,7 @@ class DecisionTree:
                 right=~left
                 if left.sum()==0 or right.sum()==0:
                     continue
-                g =left.sum()==0 or right.sum()==0: #weighted child gini?
-                    continue
-                g= (left.sum() /n)* self._gini(y[left]) + (right.sum()/n) * self._gini(y[right])
+                g = (left.sum() /n) * self._gini(y[left]) + (right.sum()/n) * self._gini(y[right])
                 if g <best_gini:
                     best_gini,best_feature,best_threshold=g,f,t
             return best_feature,best_threshold
@@ -209,11 +207,11 @@ class DecisionTree:
         if (len(np.unique(y))==1 #1 same answer nothing to split
                 or len(y)<2 #2 cannot split one studnet
                 or (self.max_depth is not None and depth >= self.max_depth)): #3. limit reached
-            return {"leaf": True, "value: majority}"}
+            return {"leaf": True, "value": majority}
 
         f, t=self._best_split(X,y)
         if f is None:
-            return {"leaf": True, "value: majority}"}
+            return {"leaf": True, "value": majority}
         left=X[:,f]<=t
         return {"leaf": False, "feature": f, "threshold":t,
                 "left":self._build(X[left], y[left], depth+1),
