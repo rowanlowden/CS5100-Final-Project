@@ -188,7 +188,6 @@ class DecisionTree:
     def _best_split(self,X,y):
         best_feature, best_threshold=None, None
         best_gini =self._gini(y)
-        
         n=len(y)
 
         for f in range(X.shape[1]):
@@ -197,23 +196,21 @@ class DecisionTree:
                 right=~left
                 if left.sum()==0 or right.sum()==0:
                     continue
-                g =left.sum()==0 or right.sum()==0: #weighted child gini?
-                    continue
                 g= (left.sum() /n)* self._gini(y[left]) + (right.sum()/n) * self._gini(y[right])
                 if g <best_gini:
                     best_gini,best_feature,best_threshold=g,f,t
-            return best_feature,best_threshold
+        return best_feature,best_threshold
     
     def _build(self,X,y,depth):
         majority=int(np.bincount(y,minlength=2).argmax()) #most common answer if node becomes leaf
         if (len(np.unique(y))==1 #1 same answer nothing to split
                 or len(y)<2 #2 cannot split one studnet
                 or (self.max_depth is not None and depth >= self.max_depth)): #3. limit reached
-            return {"leaf": True, "value: majority}"}
+            return {"leaf": True, "value": majority}
 
         f, t=self._best_split(X,y)
         if f is None:
-            return {"leaf": True, "value: majority}"}
+            return {"leaf": True, "value": majority}
         left=X[:,f]<=t
         return {"leaf": False, "feature": f, "threshold":t,
                 "left":self._build(X[left], y[left], depth+1),
@@ -221,12 +218,12 @@ class DecisionTree:
 
 
     def fit(self, X, y):
-        """Student: implement recursive split building and store in self.tree"""
-        raise NotImplementedError("DecisionTree.fit not implemented (student task)")
+        """Student: implement recursive split building and store in self.tree 
+        raise NotImplementedError("DecisionTree.fit not implemented (student task)")"""
         #build from root?
         X=np.asarray(X, dtype=float) #plain num array
         y=np.asarray(y, dtype=int)
-        self.tree= self.build(X, y,depth=0)
+        self.tree= self._build(X, y,depth=0)
         return self
 
     def _predict_row(self,row):
@@ -236,14 +233,14 @@ class DecisionTree:
             if row[node["feature"]] <= node["threshold"]:
                 node=node["left"]
             else:
-                node = npde["left"]
+                node = node["right"]
 
         return node["value"]
 
 
     def predict(self, X):
-        """Student: implement prediction traversal using self.tree"""
-        raise NotImplementedError("DecisionTree.predict not implemented (student task)")
+        """Student: implement prediction traversal using self.tree
+        raise NotImplementedError("DecisionTree.predict not implemented (student task)")"""
         #return label at every leaf
         X=np.asarray(X,dtype=float)
         return np.array([self._predict_row(row) for row in X])
