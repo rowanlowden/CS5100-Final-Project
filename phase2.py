@@ -52,6 +52,57 @@ def feature_selection():
     print("Kept:", list(Xtr.columns[selector.get_support()]))
 
 #Online learning
+#Train model on starting batch of students
+#update model as each new batch arrives
+
+def new_sgd(seed):
+    return SGDClassifier(loss="log_loss",average=True, class_weight={0:1,1:2}, random_state=seed)
+
+def online_run(seed, n_batches=5,epochs=10):
+    X_train,X_test,y_train,y_test = train_test_split(
+        X.values, y.values,test_size=0.3,random_state=seed, stratify=y) #new 70/30 split for this seed
+
+    X_base, X_stream, y_base, y_stream = train_test_split( #split
+        X_train, y_train, train_size=0.3,random_state=seed, stratify=y_train)
+
+    online = new_sgd(seed)
+    frozen = new_sgd(seed) #learn from base and dont update
+
+    for _ in range(epochs):
+        online.partial_fit(X_base, y_base,classes=[0,1]) #.fit to keep what was already known
+        frozen.partial_fit(X_base, y_base,classes=[0,1])
+
+    #helpers for scoring
+    def auc(model):
+        return roc_auc_score(y_test,model.predict_proba(X_test)[:,1])
+
+    def f1(model):
+        return f1_score(y_test,model.predict(X_test))
+
+    history=[(f1(online), auc(online))]
+
+    #cut into batches
+    for X_batch,y_batch in zip(np.array_split(X_stream, n_batches),
+                                np.array_split(y_stream, n_batches)):
+        for _ in range(epochs):
+            online.partial_fit(X_batch,y_batch)
+        history.append((f1(online), auc(online))) #do we need classes=?
+
+
+    return history,(f1(frozen),auc(frozen))
+
+def online_learning(n_seeds=10):
+    runs = [online_run(seed) for seed in range(n_seeds)]
+
+    #pull learning curves and avg across 10 runs.
+    curve = np.mean([h for h, _ in runs],axis=0) 
+    frozen = np.mean([fz for _, fz in runs],axis=0)
+
+    for i, (f1, auc) in enumerate(curve):
+        label = "base" if i==0 else f"batch {i}"
+        print(f"{label:<8} F1={f1:.3f} AUC={auc:.3f}")
+
+    print(f"frozen F1={frozen[0]:.3f} AUC={frozen[1]:.3f}")
 
 #Stacking
 
@@ -61,4 +112,5 @@ def feature_selection():
 #test
 if __name__=="__main__":
     #
-    print("Feature selection"); feature_selection()
+    #print("Feature selection"); feature_selection()
+    print("Online learning"); online_learning()
