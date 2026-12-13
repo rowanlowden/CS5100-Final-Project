@@ -16,6 +16,8 @@ import pandas as pd
 import numpy as np
 from collections import Counter
 
+from sklearn import tree
+
 # -------------------------
 # Section A: Data Loading
 # -------------------------
@@ -261,8 +263,27 @@ class RandomForest:
 
     def fit(self, X, y):
         """Student: implement bagging + DecisionTree training"""
-        raise NotImplementedError("RandomForest.fit not implemented (student task)")
+        
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=int)
+        num_students = len(y)
+        size_tree = self.sample_size if self.sample_size is not None else num_students
+        random_num = np.random.default_rng(self.random_state)
+
+        #holding our trained trees
+        self.trees = []
+        for _ in range(self.n_estimators):
+            idx = random_num.integers(0, num_students, size=size_tree)   # pick rows WITH replacement
+            d_tree = DecisionTree(max_depth=self.max_depth)
+            d_tree.fit(X[idx], y[idx])
+            self.trees.append(d_tree)
+        return self #add to forest list
 
     def predict(self, X):
         """Student: implement majority-vote across self.trees"""
-        raise NotImplementedError("RandomForest.predict not implemented (student task)")
+        # students to predict on each tree, then take majority vote across trees for each student
+        X = np.asarray(X, dtype=float)
+        # one row of predictions per tree: shape (n_trees, n_students)
+        votes = np.array([tree.predict(X) for tree in self.trees])
+        # avg across trees, then threshold at 0.5 to get majority vote
+        return (votes.mean(axis=0) >= 0.5).astype(int)
