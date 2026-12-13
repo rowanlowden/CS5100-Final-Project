@@ -106,6 +106,15 @@ def online_learning(n_seeds=10):
 
 #Stacking
 
+def stacking():
+    #names=["RF","GB","LR"] #need randomforest first
+
+    #out_of_fold=np.zeros((len(Xtr),len(names)))
+    #folds=StatifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+    #for loop...
+
+
 #Neural Network
 
 
