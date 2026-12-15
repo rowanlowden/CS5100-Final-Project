@@ -151,8 +151,9 @@ def stacking():
 # create a new MLPClassifier with a given random seed for reproducibility
 
 
-def new_mlp(seed): 
-    return MLPClassifier(hidden_layer_sizes=(100,), max_iter=500, random_state=seed)
+def new_mlp(seed, hidden=(32,), alpha=1e-2):
+    return MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha,
+                         early_stopping=True, max_iter=500, random_state=seed)
 
 
 # neural network function to train and evaluate the MLPClassifier on the student dataset
