@@ -105,14 +105,43 @@ def online_learning(n_seeds=10):
     print(f"frozen F1={frozen[0]:.3f} AUC={frozen[1]:.3f}")
 
 #Stacking
+#base models make predictions... then meta model learns how to combine them
+
+def base_scores(X_fit,y_fit,X_out):
+    rf=RandomForest(n_estimators=25, max_depth=5, random_state=42) #25 trees gets us 5 folds and 2 final
+    
+    rf.fit(X_fit, y_fit.values)
+
+    rf_scores = np.mean([tree.predict(X_out) for tree in rf.trees],axis=0)
+
+    gb=train_gb_pipeline(X_fit, y_fit)
+
+    gb_scores =gb.predict_proba(X_out)[:, 1]
+
+    lr = LogisticRegression(max_iter=1000).fit(X_fit, y_fit)
+
+    lr_scores = lr.predict_proba(X_out)[:, 1]
+
+    return np.column_stack([rf_scores, gb_scores, lr_scores])
+
 
 def stacking():
-    #names=["RF","GB","LR"] #need randomforest first
+    names=["RF","GB","LR"]
 
-    #out_of_fold=np.zeros((len(Xtr),len(names)))
-    #folds=StatifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    out_of_fold=np.zeros((len(Xtr),len(names)))
+    folds=StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
-    #for loop...
+    for fit_rows, out_rows in folds.split(Xtr, ytr):
+        out_of_fold[out_rows]=base_scores(Xtr.iloc[fit_rows], ytr.iloc[fit_rows],
+                                            Xtr.iloc[out_rows])
+
+    meta =LogisticRegression(class_weight="balanced").fit(out_of_fold, ytr)
+    print("Meta weights:",dict(zip(names,meta.coef_[0].round(2))))
+
+    test_scores=base_scores(Xtr,ytr,Xte)
+    for i, name in enumerate(names):
+        report(name, yte, test_scores[:, i])
+    report("STACK", yte, meta.predict_proba(test_scores)[:, 1])
 
 
 #Neural Network
@@ -122,4 +151,5 @@ def stacking():
 if __name__=="__main__":
     #
     #print("Feature selection"); feature_selection()
-    print("Online learning"); online_learning()
+    #print("Online learning"); online_learning()
+    print("Stacking"); stacking()
