@@ -7,6 +7,7 @@ Neural Network
 
 
 import numpy as np
+from sklearn import neural_network
 from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.feature_selection import SelectKBest, f_classif
@@ -14,6 +15,7 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.linear_model import SGDClassifier, LogisticRegression
 from sklearn.metrics import f1_score, roc_auc_score
 from student_project import load_data, preprocess_data, train_gb_pipeline, RandomForest
+from sklearn.neural_network import MLPClassifier 
 
 #setup
 df =preprocess_data(load_data("datasets/student-mat.csv")) #use full dataset
@@ -145,11 +147,22 @@ def stacking():
 
 
 #Neural Network
+# using MLPClassifier from sklearn, which is a feedforward neural network model.
+
+# create a new MLPClassifier with a given random seed for reproducibility
+def new_mlp(seed): 
+
+
+
+# neural network function to train and evaluate the MLPClassifier on the student dataset
+def neural_network():
+
 
 
 #test
 if __name__=="__main__":
     #
-    #print("Feature selection"); feature_selection()
-    #print("Online learning"); online_learning()
+    print("Feature selection"); feature_selection()
+    print("Online learning"); online_learning()
     print("Stacking"); stacking()
+    
