@@ -157,7 +157,18 @@ def new_mlp(seed, hidden=(32,), alpha=1e-2):
 
 
 # neural network function to train and evaluate the MLPClassifier on the student dataset
-def neural_network():
+# cv: cross-validation strategy (StratifiedKFold) to evaluate the model's performance on different subsets of the training data.
+def neural_network(n_seeds=10):
+    cross_val = StratifiedKFold(n_splits=5, shuffle=True, random_state=42) # 5-fold cross-validation to evaluate the model's performance on different subsets of the training data from sklearn.model_selection.StratifiedKFold. This ensures that each fold has a similar distribution of the target variable (at_risk) as the original dataset.
+    grid = [((16,), 1e-3), ((32,), 1e-2), ((32, 16), 1e-2), ((64, 32), 1e-1)] # grid of hyperparameters to search over, including different hidden layer sizes and regularization strengths.
+
+    cv_auc = {} # dictionary to store the mean AUC scores for each combination of hyperparameters
+
+    for hidden, alpha in grid: #loops through the grid of hyperparameters, trains the MLPClassifier using cross-validation, and stores the mean AUC score for each combination of hidden layer sizes and regularization strength.
+        cv_auc[(hidden, alpha)] = cross_val_score(
+            new_mlp(42, hidden, alpha), Xtr, ytr, cv=cross_val, scoring="roc_auc").mean()
+        print(f"hidden={hidden} alpha={alpha}: CV AUC={cv_auc[(hidden, alpha)]:.3f}")
+
 
 
 
