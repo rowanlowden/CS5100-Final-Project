@@ -15,6 +15,7 @@ from sklearn.linear_model import SGDClassifier, LogisticRegression
 from sklearn.metrics import f1_score, roc_auc_score
 from student_project import load_data, preprocess_data, train_gb_pipeline, RandomForest
 from sklearn.neural_network import MLPClassifier 
+from itertools import product
 
 #setup
 df =preprocess_data(load_data("datasets/student-mat.csv")) #use full dataset
@@ -160,7 +161,12 @@ def new_mlp(seed, hidden=(32,), alpha=1e-2):
 # cv: cross-validation strategy (StratifiedKFold) to evaluate the model's performance on different subsets of the training data.
 def neural_network(n_seeds=10):
     cross_val = StratifiedKFold(n_splits=5, shuffle=True, random_state=42) # 5-fold cross-validation to evaluate the model's performance on different subsets of the training data from sklearn.model_selection.StratifiedKFold. This ensures that each fold has a similar distribution of the target variable (at_risk) as the original dataset.
-    grid = [((16,), 1e-3), ((32,), 1e-2), ((32, 16), 1e-2), ((64, 32), 1e-1)] # grid of hyperparameters to search over, including different hidden layer sizes and regularization strengths.
+    #different sizes of hidden layers and regularization strengths to search over. 
+    # Each tuple contains a hidden layer size (as a tuple) and a regularization strength (alpha). 
+    #The grid includes different configurations of hidden layers and regularization strengths to explore the model's performance across various architectures.
+    sizes  = [(16,), (32,), (32, 16), (64, 32), (100,)]
+    alphas = [1e-3, 1e-2, 1e-1]
+    grid = list(product(sizes, alphas)) # grid of hyperparameters to search over, including different hidden layer sizes and regularization strengths.
 
     cv_auc = {} # dictionary to store the mean AUC scores for each combination of hyperparameters
 
