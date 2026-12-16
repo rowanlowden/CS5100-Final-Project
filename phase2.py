@@ -148,11 +148,10 @@ def stacking():
 
 #Neural Network
 # using MLPClassifier from sklearn, which is a feedforward neural network model.
-# 276 training samples 
 # create a new MLPClassifier with a given random seed for reproducibility
 
 
-def new_mlp(seed, hidden=(32,), alpha=1e-2):
+def new_mlp(seed, hidden=(32,), alpha=1e-2): # new MLPClassifier with a given random seed for reproducibility, hidden layer sizes, and regularization strength (alpha). The function returns an instance of the MLPClassifier with the specified parameters.
     return MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha,
                          early_stopping=True, max_iter=500, random_state=seed)
 
@@ -175,8 +174,22 @@ def neural_network(n_seeds=10):
             new_mlp(42, hidden, alpha), Xtr, ytr, cv=cross_val, scoring="roc_auc").mean()
         print(f"hidden={hidden} alpha={alpha}: CV AUC={cv_auc[(hidden, alpha)]:.3f}")
 
+    hidden, alpha = max(cv_auc, key=cv_auc.get) # finds the combination of hyperparameters that yields the highest mean AUC score from the cv_auc dictionary. 
+    # The max function is used to retrieve the key (hidden layer size and alpha) corresponding to the maximum value (mean AUC score).
+    print("Chosen:", hidden, alpha)
 
+    #final test loop for 
+    aucs, f1s = [], [] #2 list for seed scores
 
+    for seed in range(n_seeds): #loop through seeds in range(n_seeds) to train and evaluate the MLPClassifier with the best hyperparameters found in the previous step. 
+        # For each seed, a new MLPClassifier is created, trained on the training data, and evaluated on the test data. 
+        # The AUC and F1 scores are calculated and stored in the aucs and f1s lists, respectively.
+        model = new_mlp(seed, hidden, alpha).fit(Xtr, ytr) #new mlp with best hidden and alpha fit
+        p = model.predict_proba(Xte)[:, 1] # seeking predictions 
+        aucs.append(roc_auc_score(yte, p)) # add AUC score to aucs list
+        f1s.append(f1_score(yte, p >= 0.5)) #add F1 score to f1s list
+    print(f"NN  F1={np.mean(f1s):.3f}±{np.std(f1s):.3f}  " 
+          f"AUC={np.mean(aucs):.3f}±{np.std(aucs):.3f}")
 
 #test
 if __name__=="__main__":
