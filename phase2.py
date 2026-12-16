@@ -153,7 +153,8 @@ def stacking():
 
 def new_mlp(seed, hidden=(32,), alpha=1e-2): # new MLPClassifier with a given random seed for reproducibility, hidden layer sizes, and regularization strength (alpha). The function returns an instance of the MLPClassifier with the specified parameters.
     return MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha,
-                         early_stopping=True, max_iter=500, random_state=seed)
+                         batch_size=32, max_iter=1000,
+                         early_stopping=False, random_state=seed)
 
 
 # neural network function to train and evaluate the MLPClassifier on the student dataset
@@ -194,7 +195,10 @@ def neural_network(n_seeds=10):
 #test
 if __name__=="__main__":
     #
-    print("Feature selection"); feature_selection()
-    print("Online learning"); online_learning()
-    print("Stacking"); stacking()
+    #print("Feature selection"); feature_selection()
+    #print("Online learning"); online_learning()
+    #print("Stacking"); stacking()
+    print("Neural network"); neural_network()
+    m = new_mlp(0).fit(Xtr, ytr)
+    print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1]))
     
