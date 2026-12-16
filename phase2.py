@@ -16,6 +16,7 @@ from sklearn.metrics import f1_score, roc_auc_score
 from student_project import load_data, preprocess_data, train_gb_pipeline, RandomForest
 from sklearn.neural_network import MLPClassifier 
 from itertools import product
+import pandas as pd
 
 #setup
 df =preprocess_data(load_data("datasets/student-mat.csv")) #use full dataset
@@ -52,6 +53,15 @@ def feature_selection():
 
     selector = SelectKBest(f_classif, k=best_k).fit(Xtr, ytr)
     print("Kept:", list(Xtr.columns[selector.get_support()]))
+
+
+    #for the report
+    scores = pd.Series(selector.scores_, index=Xtr.columns).sort_values(ascending=False)
+    print("Highest F-scores:", scores.head(5).round(2))
+    print("Lowest F-scores:", scores.tail(3).round(2))
+
+    raw =load_data("datasets/student-mat.csv")
+    print("Avg past failures by group:", raw.groupby(raw["G3"]<10)["failures"].mean().round(2))
 
 #Online learning
 #Train model on starting batch of students
