@@ -14,6 +14,8 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.linear_model import SGDClassifier, LogisticRegression
 from sklearn.metrics import f1_score, roc_auc_score
 from student_project import load_data, preprocess_data, train_gb_pipeline, RandomForest
+from sklearn.neural_network import MLPClassifier 
+from itertools import product
 
 #setup
 df =preprocess_data(load_data("datasets/student-mat.csv")) #use full dataset
@@ -145,11 +147,58 @@ def stacking():
 
 
 #Neural Network
+# using MLPClassifier from sklearn, which is a feedforward neural network model.
+# create a new MLPClassifier with a given random seed for reproducibility
 
+
+def new_mlp(seed, hidden=(32,), alpha=1e-2): # new MLPClassifier with a given random seed for reproducibility, hidden layer sizes, and regularization strength (alpha). The function returns an instance of the MLPClassifier with the specified parameters.
+    return MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha,
+                         batch_size=32, max_iter=1000, tol=1e-3,
+                         early_stopping=False, random_state=seed)
+
+
+# neural network function to train and evaluate the MLPClassifier on the student dataset
+# cv: cross-validation strategy (StratifiedKFold) to evaluate the model's performance on different subsets of the training data.
+def neural_network(n_seeds=10):
+    cross_val = StratifiedKFold(n_splits=5, shuffle=True, random_state=42) # 5-fold cross-validation to evaluate the model's performance on different subsets of the training data from sklearn.model_selection.StratifiedKFold. This ensures that each fold has a similar distribution of the target variable (at_risk) as the original dataset.
+    #different sizes of hidden layers and regularization strengths to search over. 
+    # Each tuple contains a hidden layer size (as a tuple) and a regularization strength (alpha). 
+    #The grid includes different configurations of hidden layers and regularization strengths to explore the model's performance across various architectures.
+    sizes  = [(16,), (32,), (32, 16), (64, 32), (100,)]
+    alphas = [1e-3, 1e-2, 1e-1, 0.1, 0.3, 1, 3, 10]
+    grid = list(product(sizes, alphas)) # grid of hyperparameters to search over, including different hidden layer sizes and regularization strengths.
+
+    cv_auc = {} # dictionary to store the mean AUC scores for each combination of hyperparameters
+
+    for hidden, alpha in grid: #loops through the grid of hyperparameters, trains the MLPClassifier using cross-validation, and stores the mean AUC score for each combination of hidden layer sizes and regularization strength.
+        cv_auc[(hidden, alpha)] = cross_val_score(
+            new_mlp(42, hidden, alpha), Xtr, ytr, cv=cross_val, scoring="roc_auc").mean()
+        print(f"hidden={hidden} alpha={alpha}: CV AUC={cv_auc[(hidden, alpha)]:.3f}")
+
+    hidden, alpha = max(cv_auc, key=cv_auc.get) # finds the combination of hyperparameters that yields the highest mean AUC score from the cv_auc dictionary. 
+    # The max function is used to retrieve the key (hidden layer size and alpha) corresponding to the maximum value (mean AUC score).
+    print("Chosen:", hidden, alpha)
+
+    #final test loop for 
+    aucs, f1s = [], [] #2 list for seed scores
+
+    for seed in range(n_seeds): #loop through seeds in range(n_seeds) to train and evaluate the MLPClassifier with the best hyperparameters found in the previous step. 
+        # For each seed, a new MLPClassifier is created, trained on the training data, and evaluated on the test data. 
+        # The AUC and F1 scores are calculated and stored in the aucs and f1s lists, respectively.
+        model = new_mlp(seed, hidden, alpha).fit(Xtr, ytr) #new mlp with best hidden and alpha fit
+        p = model.predict_proba(Xte)[:, 1] # seeking predictions 
+        aucs.append(roc_auc_score(yte, p)) # add AUC score to aucs list
+        f1s.append(f1_score(yte, p >= 0.5)) #add F1 score to f1s list
+    print(f"NN  F1={np.mean(f1s):.3f}±{np.std(f1s):.3f}  " 
+          f"AUC={np.mean(aucs):.3f}±{np.std(aucs):.3f}")
 
 #test
 if __name__=="__main__":
     #
     #print("Feature selection"); feature_selection()
     #print("Online learning"); online_learning()
-    print("Stacking"); stacking()
+    #print("Stacking"); stacking()
+    print("Neural network"); neural_network()
+    m = new_mlp(0).fit(Xtr, ytr)
+    print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1]))
+    
