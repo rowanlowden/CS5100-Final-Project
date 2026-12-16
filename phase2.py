@@ -153,7 +153,7 @@ def stacking():
 
 def new_mlp(seed, hidden=(32,), alpha=1e-2): # new MLPClassifier with a given random seed for reproducibility, hidden layer sizes, and regularization strength (alpha). The function returns an instance of the MLPClassifier with the specified parameters.
     return MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha,
-                         batch_size=32, max_iter=1000,
+                         batch_size=32, max_iter=1000, tol=1e-3,
                          early_stopping=False, random_state=seed)
 
 
