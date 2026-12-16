@@ -165,7 +165,7 @@ def neural_network(n_seeds=10):
     # Each tuple contains a hidden layer size (as a tuple) and a regularization strength (alpha). 
     #The grid includes different configurations of hidden layers and regularization strengths to explore the model's performance across various architectures.
     sizes  = [(16,), (32,), (32, 16), (64, 32), (100,)]
-    alphas = [1e-3, 1e-2, 1e-1]
+    alphas = [1e-3, 1e-2, 1e-1, 0.1, 0.3, 1, 3, 10]
     grid = list(product(sizes, alphas)) # grid of hyperparameters to search over, including different hidden layer sizes and regularization strengths.
 
     cv_auc = {} # dictionary to store the mean AUC scores for each combination of hyperparameters
