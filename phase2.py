@@ -64,6 +64,43 @@ def feature_selection():
     raw =load_data("datasets/student-mat.csv")
     print("Avg past failures by group:", raw.groupby(raw["G3"]<10)["failures"].mean().round(2))
 
+# featture selection fucntion for report graph using matplotlin
+def plot_feature_selection(cv_f1, chosen_k):
+    ks = [k for k in cv_f1 if k != "all"]
+    f1s = [cv_f1[k] for k in ks]
+
+    fig, ax = plt.subplots(figsize=(5.5, 3.5))
+    ax.plot(ks, f1s, marker="o", label="Top-$k$ features")
+    ax.axhline(cv_f1["all"], linestyle="--", color="gray", label="All features")
+    ax.scatter([chosen_k], [cv_f1[chosen_k]], s=140, facecolors="none",
+               edgecolors="red", linewidths=1.5, zorder=3,
+               label=f"Chosen $k$ = {chosen_k}")
+
+    ax.set_xticks(ks)
+    ax.set_xlabel("$k$ (number of features kept)")
+    ax.set_ylabel("5-fold CV F1")
+    ax.set_ylim(0.35, 0.50)
+    ax.legend(loc="upper center", ncol=3, fontsize=8)
+    fig.tight_layout()
+    fig.savefig("feature_selection.png", dpi=300)
+
+cv_f1 = {5: 0.430, 10: 0.477, 15: 0.383, 20: 0.477, "all": 0.409}
+#plot_feature_selection(cv_f1, 20)
+
+def plot_top_features(selector, columns, n=10):
+    scores = pd.Series(selector.scores_, index=columns).sort_values(ascending=False)
+    top = scores.head(n)[::-1]  # reversed so the largest bar is on top
+
+    fig, ax = plt.subplots(figsize=(5.5, 3.5))
+    ax.barh(top.index, top.values)
+    ax.set_xlabel("ANOVA F-score")
+    ax.set_title(f"Top {n} features by F-score")
+    fig.tight_layout()
+    fig.savefig("feature_fscores.png", dpi=300)
+
+selector = SelectKBest(f_classif, k=20).fit(Xtr, ytr)
+plot_top_features(selector, Xtr.columns)
+
 #Online learning
 #Train model on starting batch of students
 #update model as each new batch arrives
@@ -170,9 +207,7 @@ def plot_stacking(names, f1s, aucs):
     fig.tight_layout()
     fig.savefig("stacking_compare.png", dpi=300)
 
-plot_stacking(["RF", "GB", "LR", "Stack"],
-              [0.373, 0.418, 0.355, 0.525],
-              [0.677, 0.689, 0.661, 0.683])
+#plot_stacking(["RF", "GB", "LR", "Stack"],[0.373, 0.418, 0.355, 0.525],[0.677, 0.689, 0.661, 0.683])
 
 #Neural Network
 # using MLPClassifier from sklearn, which is a feedforward neural network model.
@@ -224,11 +259,9 @@ def neural_network(n_seeds=10):
 
 #test
 if __name__=="__main__":
-    #
     #print("Feature selection"); feature_selection()
     #print("Online learning"); online_learning()
     #print("Stacking"); stacking()
-    print("Neural network"); neural_network()
-    #m = new_mlp(0).fit(Xtr, ytr)
-    #print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1]))
-    
+    #print("Neural network"); neural_network()
+    m = new_mlp(0).fit(Xtr, ytr)
+    #print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1])
