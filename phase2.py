@@ -12,7 +12,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.linear_model import SGDClassifier, LogisticRegression
-from sklearn.metrics import f1_score, roc_auc_score
+from sklearn.metrics import RocCurveDisplay, f1_score, roc_auc_score, roc_curve
 from student_project import load_data, preprocess_data, train_gb_pipeline, RandomForest
 from sklearn.neural_network import MLPClassifier 
 from itertools import product
@@ -154,6 +154,11 @@ def online_learning(n_seeds=10):
 
     print(f"frozen F1={frozen[0]:.3f} AUC={frozen[1]:.3f}")
 
+
+# matplotlib plot for report
+#made in excel!!! 
+
+
 #Stacking
 #base models make predictions... then meta model learns how to combine them
 
@@ -191,7 +196,10 @@ def stacking():
     test_scores=base_scores(Xtr,ytr,Xte)
     for i, name in enumerate(names):
         report(name, yte, test_scores[:, i])
-    report("STACK", yte, meta.predict_proba(test_scores)[:, 1])
+
+    stack_scores = meta.predict_proba(test_scores)[:, 1]   
+    report("STACK", yte, stack_scores)                     
+    return test_scores, stack_scores                      
 
 # stacking plot for report
 def plot_stacking(names, f1s, aucs):
@@ -208,6 +216,43 @@ def plot_stacking(names, f1s, aucs):
     fig.savefig("stacking_compare.png", dpi=300)
 
 #plot_stacking(["RF", "GB", "LR", "Stack"],[0.373, 0.418, 0.355, 0.525],[0.677, 0.689, 0.661, 0.683])
+
+def plot_stacking_roc(test_scores, stack_scores, names=("RF", "GB", "LR")):
+    fig, ax = plt.subplots(figsize=(4.5, 4.5))
+
+    for i, name in enumerate(names):
+        fpr, tpr, _ = roc_curve(yte, test_scores[:, i])
+        auc = roc_auc_score(yte, test_scores[:, i])
+        ax.plot(fpr, tpr, linewidth=1, alpha=0.55, label=f"{name} (AUC = {auc:.3f})")
+
+    fpr, tpr, _ = roc_curve(yte, stack_scores)
+    auc = roc_auc_score(yte, stack_scores)
+    ax.plot(fpr, tpr, color="black", linewidth=2, label=f"Stack (AUC = {auc:.3f})")
+
+    ax.plot([0, 1], [0, 1], color="gray", linestyle=":", linewidth=1)
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+    ax.set_aspect("equal")
+    ax.grid(alpha=0.25)
+    ax.set_xlabel("False positive rate")
+    ax.set_ylabel("True positive rate")
+    ax.legend(loc="lower right", fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig("stacking_roc.png", dpi=300)
+
+def plot_f1_vs_threshold(test_scores, stack_scores, names=("RF", "GB", "LR")):
+    thr = np.linspace(0.05, 0.95, 91)
+    fig, ax = plt.subplots(figsize=(5.5, 3.5))
+    for i, name in enumerate(names):
+        ax.plot(thr, [f1_score(yte, test_scores[:, i] >= t) for t in thr],
+                linewidth=1, alpha=0.6, label=name)
+    ax.plot(thr, [f1_score(yte, stack_scores >= t) for t in thr],
+            color="black", linewidth=2, label="Stack")
+    ax.axvline(0.5, color="gray", linestyle=":", linewidth=1)
+    ax.set_xlabel("Decision threshold")
+    ax.set_ylabel("F1")
+    ax.legend(fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig("stacking_f1_threshold.png", dpi=300)
 
 #Neural Network
 # using MLPClassifier from sklearn, which is a feedforward neural network model.
@@ -255,6 +300,8 @@ def neural_network(n_seeds=10):
     print(f"NN  F1={np.mean(f1s):.3f}±{np.std(f1s):.3f}  " 
           f"AUC={np.mean(aucs):.3f}±{np.std(aucs):.3f}")
 
+########
+# Conclusion matplotlib plots for report
 
 
 #test
@@ -265,3 +312,7 @@ if __name__=="__main__":
     #print("Neural network"); neural_network()
     m = new_mlp(0).fit(Xtr, ytr)
     #print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1])
+    print("Stacking");
+    test_scores, stack_scores = stacking()
+    plot_stacking_roc(test_scores, stack_scores)
+    plot_f1_vs_threshold(test_scores, stack_scores)
