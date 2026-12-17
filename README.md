@@ -28,7 +28,7 @@ pytest tests/test_phase1_public.py
 - `student_project.py` - Phase 1: data loading, preprocessing, gradient boosting pipeline, and a decision tree and random forest implemented from scratch.
 - `phase2.py` - Phase 2: feature selection, online learning, stacking, and a neural network, plus the code for the report figures.
 - `datasets/student-mat.csv` - the full data set.
-- `report_images/` - the figures used in the report.
+- `report_graphs/` - the figures used in the report.
 
 ### Report
 
