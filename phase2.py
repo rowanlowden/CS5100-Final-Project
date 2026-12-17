@@ -17,6 +17,7 @@ from student_project import load_data, preprocess_data, train_gb_pipeline, Rando
 from sklearn.neural_network import MLPClassifier 
 from itertools import product
 import pandas as pd
+import matplotlib.pyplot as plt
 
 #setup
 df =preprocess_data(load_data("datasets/student-mat.csv")) #use full dataset
@@ -155,6 +156,23 @@ def stacking():
         report(name, yte, test_scores[:, i])
     report("STACK", yte, meta.predict_proba(test_scores)[:, 1])
 
+# stacking plot for report
+def plot_stacking(names, f1s, aucs):
+    x = np.arange(len(names))
+    w = 0.38
+    fig, ax = plt.subplots(figsize=(5.5, 3.5))
+    ax.bar(x - w/2, f1s, w, label="F1")
+    ax.bar(x + w/2, aucs, w, label="ROC-AUC")
+    ax.set_xticks(x, labels=names)
+    ax.set_ylim(0, 0.8)
+    ax.set_ylabel("Test score")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig("stacking_compare.png", dpi=300)
+
+plot_stacking(["RF", "GB", "LR", "Stack"],
+              [0.373, 0.418, 0.355, 0.525],
+              [0.677, 0.689, 0.661, 0.683])
 
 #Neural Network
 # using MLPClassifier from sklearn, which is a feedforward neural network model.
@@ -202,6 +220,8 @@ def neural_network(n_seeds=10):
     print(f"NN  F1={np.mean(f1s):.3f}±{np.std(f1s):.3f}  " 
           f"AUC={np.mean(aucs):.3f}±{np.std(aucs):.3f}")
 
+
+
 #test
 if __name__=="__main__":
     #
@@ -209,6 +229,6 @@ if __name__=="__main__":
     #print("Online learning"); online_learning()
     #print("Stacking"); stacking()
     print("Neural network"); neural_network()
-    m = new_mlp(0).fit(Xtr, ytr)
-    print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1]))
+    #m = new_mlp(0).fit(Xtr, ytr)
+    #print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1]))
     
