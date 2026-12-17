@@ -18,6 +18,8 @@ from sklearn.neural_network import MLPClassifier
 from itertools import product
 import pandas as pd
 import matplotlib.pyplot as plt
+from sklearn.model_selection import validation_curve
+
 
 #setup
 df =preprocess_data(load_data("datasets/student-mat.csv")) #use full dataset
@@ -300,6 +302,28 @@ def neural_network(n_seeds=10):
     print(f"NN  F1={np.mean(f1s):.3f}±{np.std(f1s):.3f}  " 
           f"AUC={np.mean(aucs):.3f}±{np.std(aucs):.3f}")
 
+
+# sklearn validation_curve function to evaluate the performance of the MLPC across dif alphas
+
+def plot_nn_regularization(hidden=(16,), chosen_alpha=0.1):
+    alphas = [1e-3, 1e-2, 1e-1, 0.3, 1, 3, 10]
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    train, val = validation_curve(new_mlp(42, hidden), Xtr, ytr,
+                                  param_name="alpha", param_range=alphas,
+                                  cv=cv, scoring="roc_auc")
+
+    fig, ax = plt.subplots(figsize=(5.5, 3.5))
+    for scores, label in [(train, "Training folds"), (val, "Validation folds")]:
+        mean, sd = scores.mean(axis=1), scores.std(axis=1)
+        ax.semilogx(alphas, mean, marker="o", label=label)
+        ax.fill_between(alphas, mean - sd, mean + sd, alpha=0.2)
+    ax.axvline(chosen_alpha, color="gray", linestyle=":", linewidth=1)
+    ax.set_xlabel(r"Regularization strength $\alpha$")
+    ax.set_ylabel("ROC-AUC")
+    ax.legend(fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig("nn_regularization.png", dpi=300)
+
 ########
 # Conclusion matplotlib plots for report
 
@@ -312,7 +336,7 @@ if __name__=="__main__":
     #print("Neural network"); neural_network()
     m = new_mlp(0).fit(Xtr, ytr)
     #print(m.n_iter_, roc_auc_score(ytr, m.predict_proba(Xtr)[:, 1])
-    print("Stacking");
-    test_scores, stack_scores = stacking()
-    plot_stacking_roc(test_scores, stack_scores)
-    plot_f1_vs_threshold(test_scores, stack_scores)
+    #test_scores, stack_scores = stacking()
+    #plot_stacking_roc(test_scores, stack_scores)
+    #plot_f1_vs_threshold(test_scores, stack_scores)
+    plot_nn_regularization()
