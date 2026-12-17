@@ -326,7 +326,31 @@ def plot_nn_regularization(hidden=(16,), chosen_alpha=0.1):
 
 ########
 # Conclusion matplotlib plots for report
+def plot_summary():
+    names = ["Phase 1\nbaseline (GB)", "Feature\nselection", "Online\nlearning",
+             "Stacking", "Neural\nnetwork"]
+    f1s  = [0.418, 0.493, 0.475, 0.525, 0.433]
+    aucs = [0.689, 0.698, 0.633, 0.683, 0.647]
+    f1_err  = [0, 0, 0, 0, 0.037]    # seed std, only where we ran multiple seeds on one split
+    auc_err = [0, 0, 0, 0, 0.037]
 
+    x = np.arange(len(names)); w = 0.38
+    fig, ax = plt.subplots(figsize=(6.5, 3.6))
+    ax.bar(x - w/2, f1s, w, label="F1", color="#4C72B0")
+    ax.bar(x + w/2, aucs, w, label="ROC-AUC", color="#DD8452")
+
+    for xs, vals, errs in [(x - w/2, f1s, f1_err), (x + w/2, aucs, auc_err)]:
+        for xi, v, e in zip(xs, vals, errs):
+            if e:
+                ax.errorbar(xi, v, yerr=e, color="black", capsize=3, linewidth=1)
+            ax.text(xi, v + e + 0.012, f"{v:.3f}", ha="center", fontsize=7)
+
+    ax.set_xticks(x, labels=names, fontsize=8)
+    ax.set_ylim(0, 0.85)
+    ax.set_ylabel("Test score")
+    ax.legend(fontsize=8, frameon=False, loc="upper left", ncol=2)
+    fig.tight_layout()
+    fig.savefig("final_summary_compare.png", dpi=300)
 
 #test
 if __name__=="__main__":
@@ -339,4 +363,5 @@ if __name__=="__main__":
     #test_scores, stack_scores = stacking()
     #plot_stacking_roc(test_scores, stack_scores)
     #plot_f1_vs_threshold(test_scores, stack_scores)
-    plot_nn_regularization()
+    #plot_nn_regularization()
+    plot_summary()
